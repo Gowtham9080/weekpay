@@ -1,0 +1,567 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>WeekPay | Owner App</title>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Tamil:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <style>
+        :root { --bg:#060913; --surf:#0f172a; --surf2:#1e293b; --text:#f8fafc; --muted:#94a3b8; --brd:rgba(148,163,184,.18); }
+        [data-theme="light"] { --bg:#f1f5f9; --surf:#ffffff; --surf2:#f8fafc; --text:#0f172a; --muted:#64748b; --brd:#e2e8f0; }
+        * { font-family:'Plus Jakarta Sans','Noto Sans Tamil',sans-serif; }
+        body { background:var(--bg); color:var(--text); padding-bottom:84px; transition:background .3s,color .3s; }
+        .sidebar { width:240px; position:fixed; inset:0 auto 0 0; background:var(--surf); border-right:1px solid var(--brd); padding:20px 14px; display:flex; flex-direction:column; z-index:30; }
+        .main-area { margin-left:240px; }
+        @media(max-width:991px){ .sidebar{display:none!important;} .main-area{margin-left:0;} }
+        .nav-btn { border:0; background:transparent; color:var(--muted); width:100%; text-align:left; padding:11px 14px; border-radius:12px; font-weight:600; display:flex; align-items:center; gap:10px; margin-bottom:4px; transition:all .2s; }
+        .nav-btn:hover, .nav-btn.active { background:linear-gradient(135deg,#2563eb,#1d4ed8); color:#fff; box-shadow:0 6px 16px rgba(37,99,235,.3); }
+        .top-bar { background:var(--surf); border-bottom:1px solid var(--brd); position:sticky; top:0; z-index:25; }
+        .hero-due {
+            border-radius:20px; color:#fff;
+            background:linear-gradient(135deg, rgba(15,23,42,.88) 0%, rgba(29,78,216,.72) 60%, rgba(6,95,70,.82) 100%),
+            url('https://images.unsplash.com/photo-1586023492125-27b2c045efd7?auto=format&fit=crop&w=1200&q=80') center/cover no-repeat;
+        }
+        .q-tile { background:rgba(255,255,255,.95); border-radius:16px; padding:12px; cursor:pointer; transition:all .22s; text-align:center; }
+        .q-tile:hover { transform:translateY(-3px); }
+        .card-box { background:var(--surf); border:1px solid var(--brd); border-radius:18px; }
+        .due-card { background:var(--surf); border:1px solid var(--brd); border-radius:16px; transition:all .22s; }
+        .due-card:hover { transform:translateY(-3px); border-color:#3b82f6; }
+        .thumb { width:64px; height:64px; object-fit:cover; border-radius:12px; border:1px solid var(--brd); }
+        .form-control, .form-select { background:var(--surf2); border:1px solid var(--brd); color:var(--text); border-radius:11px; }
+        .form-control:focus, .form-select:focus { background:var(--surf2); color:var(--text); border-color:#3b82f6; box-shadow:0 0 0 3px rgba(59,130,246,.2); }
+        .chip { border:1px solid var(--brd); background:var(--surf2); color:var(--muted); border-radius:30px; padding:5px 14px; font-size:12px; font-weight:600; cursor:pointer; white-space:nowrap; }
+        .chip.active { background:#2563eb; color:#fff; border-color:#2563eb; }
+        .bottom-nav { position:fixed; bottom:0; left:0; right:0; z-index:40; background:var(--surf); border-top:1px solid var(--brd); display:flex; justify-content:space-around; padding:8px 4px; }
+        .b-tab { border:0; background:transparent; color:var(--muted); font-size:10px; font-weight:600; display:flex; flex-direction:column; align-items:center; gap:2px; }
+        .b-tab i { font-size:18px; } .b-tab.active { color:#3b82f6; }
+        .modal-content { background:var(--surf); color:var(--text); border:1px solid var(--brd); }
+        .table { --bs-table-bg:transparent; --bs-table-color:var(--text); }
+        .toast-box { position:fixed; top:70px; right:16px; z-index:99; max-width:340px; }
+    </style>
+</head>
+<body>
+
+<aside class="sidebar">
+    <div class="d-flex align-items-center gap-2 fw-bolder fs-5 px-2 mb-4">
+        <span class="bg-primary text-white rounded-3 px-2 py-1 fs-6"><i class="bi bi-shop-window"></i></span> <span id="sbShop">WeekPay</span>
+    </div>
+    <button class="nav-btn active" id="s-collect" onclick="goTab('collect')"><i class="bi bi-cash-coin"></i><span data-t="tCollect">Collections</span></button>
+    <button class="nav-btn" id="s-sale" onclick="goTab('sale')"><i class="bi bi-plus-circle"></i><span data-t="tSale">New Bill</span></button>
+    <button class="nav-btn" id="s-prod" onclick="goTab('prod')"><i class="bi bi-grid"></i><span data-t="tProd">Products</span></button>
+    <button class="nav-btn" id="s-cust" onclick="goTab('cust')"><i class="bi bi-people"></i><span data-t="tCust">Customers</span></button>
+    <button class="nav-btn" id="s-set" onclick="goTab('set')"><i class="bi bi-gear"></i><span data-t="tSet">Settings</span></button>
+    <div class="mt-auto pt-3 border-top border-secondary border-opacity-25 vstack gap-2">
+        <a href="customer.html" class="btn btn-sm btn-outline-info text-start"><i class="bi bi-bag me-2"></i><span data-t="menuStore">Storefront</span></a>
+        <a href="swagger-ui.html" class="btn btn-sm btn-outline-secondary text-start"><i class="bi bi-code-slash me-2"></i>Developer API</a>
+        <form method="post" action="logout"><button class="btn btn-sm btn-danger w-100 text-start" type="submit"><i class="bi bi-box-arrow-right me-2"></i><span data-t="menuOut">Logout</span></button></form>
+    </div>
+</aside>
+
+<div class="main-area">
+    <nav class="top-bar px-3 py-2 d-flex align-items-center justify-content-between">
+        <div class="fw-bold d-lg-none d-flex align-items-center gap-2"><span class="bg-primary text-white rounded-3 px-2 py-1"><i class="bi bi-shop-window"></i></span> <span id="mobShop">WeekPay</span></div>
+        <div class="fw-semibold d-none d-lg-block" id="pageTitle">Collections</div>
+        <div class="d-flex align-items-center gap-2">
+            <button class="btn btn-sm btn-outline-secondary rounded-pill" onclick="toggleTheme()"><i id="themeIcon" class="bi bi-sun"></i></button>
+            <button id="langBtn" class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-semibold" onclick="toggleLang()">தமிழ்</button>
+            <form method="post" action="logout" class="m-0 d-lg-none"><button class="btn btn-sm btn-outline-danger rounded-pill" type="submit"><i class="bi bi-box-arrow-right"></i></button></form>
+        </div>
+    </nav>
+
+    <div id="toastArea" class="toast-box"></div>
+
+    <div class="container py-3" style="max-width:1040px;">
+        <div class="hero-due p-4 mb-3 shadow">
+            <div class="row align-items-center g-3">
+                <div class="col-md-6">
+                    <div class="d-flex gap-4 flex-wrap">
+                        <div><small class="opacity-75" data-t="kDue">Pending Due</small><h2 class="fw-bolder mb-0" id="pTotal">₹0</h2></div>
+                        <div><small class="opacity-75" data-t="kToday">Collected Today</small><h2 class="fw-bolder text-info mb-0" id="tTotal">₹0</h2><small class="opacity-90">Cash ₹<span id="tCash">0</span> • UPI ₹<span id="tUpi">0</span></small></div>
+                    </div>
+                    <div class="small opacity-75 mt-2"><span id="bCount">0</span> <span data-t="kBills">Open Bills</span> • <span id="cCount">0</span> <span data-t="kCust">Customers</span> • <span id="prodCount">0</span> <span data-t="kProd">Products</span></div>
+                </div>
+                <div class="col-md-6">
+                    <div class="row g-2">
+                        <div class="col-3"><div class="q-tile text-dark" onclick="goTab('collect')"><i class="bi bi-cash-stack text-success fs-4"></i><div class="small fw-bold mt-1" data-t="qCol">Collect</div></div></div>
+                        <div class="col-3"><div class="q-tile text-dark" onclick="goTab('sale')"><i class="bi bi-receipt-cutoff text-primary fs-4"></i><div class="small fw-bold mt-1" data-t="qBill">+ Bill</div></div></div>
+                        <div class="col-3"><div class="q-tile text-dark" onclick="goTab('cust')"><i class="bi bi-person-plus-fill text-info fs-4"></i><div class="small fw-bold mt-1" data-t="qCust">+ Cust</div></div></div>
+                        <div class="col-3"><div class="q-tile text-dark" onclick="goTab('prod')"><i class="bi bi-box-seam-fill text-warning fs-4"></i><div class="small fw-bold mt-1" data-t="qProd">+ Item</div></div></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SCREEN 1: COLLECTIONS -->
+        <section id="sec-collect">
+            <div class="card-box p-3">
+                <div class="d-flex gap-2 mb-2 flex-wrap">
+                    <input id="nameSearch" class="form-control form-control-sm flex-grow-1" placeholder="Search customer or item..." oninput="renderDue()">
+                    <select id="areaFilter" class="form-select form-select-sm" style="max-width:160px;" onchange="renderDue()"><option value="">All Areas</option></select>
+                    <button class="btn btn-sm btn-outline-success" onclick="exportDuesCsv()"><i class="bi bi-file-earmark-excel me-1"></i>Excel</button>
+                </div>
+                <div class="d-flex gap-2 overflow-auto pb-2 mb-2" id="dayChips">
+                    <button class="chip active" onclick="setDay('ALL', this)" data-t="allDays">All Days</button>
+                    <button class="chip" onclick="setDay('SUNDAY', this)">Sun</button><button class="chip" onclick="setDay('MONDAY', this)">Mon</button>
+                    <button class="chip" onclick="setDay('TUESDAY', this)">Tue</button><button class="chip" onclick="setDay('WEDNESDAY', this)">Wed</button>
+                    <button class="chip" onclick="setDay('THURSDAY', this)">Thu</button><button class="chip" onclick="setDay('FRIDAY', this)">Fri</button>
+                    <button class="chip" onclick="setDay('SATURDAY', this)">Sat</button>
+                </div>
+                <div id="dueList" class="row g-3">Loading...</div>
+            </div>
+        </section>
+
+        <!-- SCREEN 2: NEW BILL -->
+        <section id="sec-sale" class="d-none">
+            <div class="card-box p-4">
+                <h5 class="fw-bold mb-3" data-t="saleHead">Give Product on Weekly Pay</h5>
+                <form id="saleForm" class="row g-3">
+                    <div class="col-md-6"><label class="form-label small" style="color:var(--muted)" data-t="lCust">1. Select Customer</label><select id="saleCust" class="form-select" required></select></div>
+                    <div class="col-md-6"><label class="form-label small" style="color:var(--muted)" data-t="lPick">2. Choose Product</label><select id="salePickProd" class="form-select" onchange="pickCatalogProduct()"><option value="">-- Custom Item --</option></select></div>
+                    <div class="col-md-6"><label class="form-label small" style="color:var(--muted)" data-t="lItem">Item Name</label><input id="saleItem" class="form-control" required></div>
+                    <div class="col-md-2"><label class="form-label small" style="color:var(--muted)" data-t="lTotal">Total (₹)</label><input id="saleTotal" type="number" step="0.01" class="form-control" required oninput="calcPreview()"></div>
+                    <div class="col-md-2"><label class="form-label small" style="color:var(--muted)" data-t="lAdv">Advance (₹)</label><input id="saleDown" type="number" step="0.01" class="form-control" required oninput="calcPreview()"></div>
+                    <div class="col-md-2"><label class="form-label small" style="color:var(--muted)" data-t="lWeek">Weekly (₹)</label><input id="saleWeekly" type="number" step="0.01" class="form-control" required oninput="calcPreview()"></div>
+                    <div class="col-12"><div class="p-3 rounded-3 d-flex justify-content-between align-items-center flex-wrap gap-2" style="background:rgba(16,185,129,.12);border:1px solid rgba(16,185,129,.3);">
+                        <div><small style="color:var(--muted)" data-t="calcBal">Balance Remaining:</small> <strong class="fs-5 text-success" id="calcBalVal">₹0</strong></div>
+                        <div><small style="color:var(--muted)" data-t="calcWks">Estimated Weeks:</small> <strong id="calcWksVal">0 weeks</strong></div>
+                    </div></div>
+                    <div class="col-md-8"><label class="form-label small" style="color:var(--muted)" data-t="lPhoto">Photo (Optional)</label><input id="saleImgFile" type="file" accept="image/*" class="form-control"></div>
+                    <div class="col-md-4 d-flex align-items-end"><img id="imgPreview" class="thumb d-none" alt="preview"><input type="hidden" id="saleExistingImg"></div>
+                    <div class="col-12"><button class="btn btn-primary w-100 py-2 fw-bold" data-t="btnBill">Create Bill & Get PDF Receipt</button></div>
+                </form>
+            </div>
+        </section>
+
+        <!-- SCREEN 3: PRODUCTS (YOUR 5 CATEGORIES) -->
+        <section id="sec-prod" class="d-none">
+            <div class="row g-3">
+                <div class="col-md-4"><div class="card-box p-3">
+                    <h6 class="fw-bold mb-3" data-t="addProd">Add Product</h6>
+                    <form id="prodForm" class="vstack gap-2">
+                        <input id="prName" class="form-control" placeholder="Product Name" required>
+                        <select id="prCat" class="form-select">
+                            <option value="HOME APPLIANCES">Home Appliances / வீட்டு உபயோகப் பொருட்கள்</option>
+                            <option value="UTENSILS">Utensils / பாத்திரங்கள்</option>
+                            <option value="MATTRESS">Mattress / மெத்தைகள்</option>
+                            <option value="FURNITURE">Steel/Plastic Furniture / ஸ்டீல் பர்னிச்சர்</option>
+                            <option value="INNERS">Inners / உள்ளாடைகள்</option>
+                        </select>
+                        <input id="prPrice" type="number" step="0.01" class="form-control" placeholder="Selling Price (₹)" required>
+                        <input id="prDown" type="number" step="0.01" class="form-control" placeholder="Advance (₹)" required>
+                        <input id="prEmi" type="number" step="0.01" class="form-control" placeholder="Weekly Pay (₹)" required>
+                        <input id="prStock" type="number" class="form-control" value="5" placeholder="Stock Qty" required>
+                        <input id="prFile" type="file" accept="image/*" class="form-control">
+                        <button class="btn btn-primary mt-2 fw-semibold" data-t="btnAddP">Save Product</button>
+                    </form>
+                </div></div>
+                <div class="col-md-8"><div class="card-box p-3"><h6 class="fw-bold mb-3" data-t="shopItems">Shop Catalog</h6><div id="prodList" class="row g-3"></div></div></div>
+            </div>
+        </section>
+
+        <!-- SCREEN 4: CUSTOMERS -->
+        <section id="sec-cust" class="d-none">
+            <div class="row g-3">
+                <div class="col-md-4"><div class="card-box p-3">
+                    <h6 class="fw-bold mb-3" data-t="addCust">Add Customer</h6>
+                    <form id="custForm" class="vstack gap-2">
+                        <input id="cName" class="form-control" placeholder="Customer Name" required>
+                        <input id="cPhone" class="form-control" placeholder="WhatsApp Number" pattern="[0-9]{10,15}" required>
+                        <input id="cArea" class="form-control" placeholder="Street / Area Name" required>
+                        <input id="cAddr" class="form-control" placeholder="House Address">
+                        <select id="cDay" class="form-select"><option>SUNDAY</option><option>MONDAY</option><option>TUESDAY</option><option>WEDNESDAY</option><option>THURSDAY</option><option>FRIDAY</option><option>SATURDAY</option></select>
+                        <button class="btn btn-primary mt-2 fw-semibold" data-t="btnAddC">Save Customer</button>
+                    </form>
+                </div></div>
+                <div class="col-md-8"><div class="card-box p-3">
+                    <div class="d-flex justify-content-between align-items-center mb-3"><h6 class="fw-bold m-0" data-t="custDir">All Customers</h6><button class="btn btn-sm btn-outline-success" onclick="exportCustCsv()"><i class="bi bi-file-earmark-excel me-1"></i>Excel</button></div>
+                    <div class="table-responsive"><table class="table table-sm align-middle small"><thead><tr><th>Name</th><th>Phone</th><th>Area</th><th>Day</th><th></th></tr></thead><tbody id="custTable"></tbody></table></div>
+                </div></div>
+            </div>
+        </section>
+
+        <!-- SCREEN 5: SHOP SETTINGS & PASSWORD -->
+        <section id="sec-set" class="d-none">
+            <div class="row g-3">
+                <div class="col-md-6"><div class="card-box p-4">
+                    <h5 class="fw-bold mb-3" data-t="setShop">Shop Profile & WhatsApp</h5>
+                    <form id="setForm" class="vstack gap-3">
+                        <div><label class="form-label small" style="color:var(--muted)">Shop Name</label><input id="stName" class="form-control" required></div>
+                        <div><label class="form-label small" style="color:var(--muted)">Tagline / Categories</label><input id="stTag" class="form-control" required></div>
+                        <div><label class="form-label small" style="color:var(--muted)">Shop WhatsApp Number (10 digits)</label><input id="stWa" class="form-control" pattern="[0-9]{10,15}" required></div>
+                        <div><label class="form-label small" style="color:var(--muted)">Address / City</label><input id="stAddr" class="form-control"></div>
+                        <button class="btn btn-primary fw-bold" data-t="btnSaveSet">Save Shop Settings</button>
+                    </form>
+                </div></div>
+                <div class="col-md-6"><div class="card-box p-4">
+                    <h5 class="fw-bold mb-3" data-t="setPass">Change Owner Password</h5>
+                    <form id="passForm" class="vstack gap-3">
+                        <div><label class="form-label small" style="color:var(--muted)">Current Password</label><input id="curPass" type="password" class="form-control" required></div>
+                        <div><label class="form-label small" style="color:var(--muted)">New Password (min 6 chars)</label><input id="newPass" type="password" minlength="6" class="form-control" required></div>
+                        <button class="btn btn-warning fw-bold text-dark" data-t="btnSavePass">Update Password</button>
+                    </form>
+                </div></div>
+            </div>
+        </section>
+    </div>
+</div>
+
+<!-- MOBILE BOTTOM BAR -->
+<div class="bottom-nav d-lg-none">
+    <button class="b-tab active" id="m-collect" onclick="goTab('collect')"><i class="bi bi-cash-coin"></i><span data-t="tCollect">Collect</span></button>
+    <button class="b-tab" id="m-sale" onclick="goTab('sale')"><i class="bi bi-plus-circle"></i><span data-t="tSale">Bill</span></button>
+    <button class="b-tab" id="m-prod" onclick="goTab('prod')"><i class="bi bi-grid"></i><span data-t="tProd">Items</span></button>
+    <button class="b-tab" id="m-cust" onclick="goTab('cust')"><i class="bi bi-people"></i><span data-t="tCust">Cust</span></button>
+    <button class="b-tab" id="m-set" onclick="goTab('set')"><i class="bi bi-gear"></i><span data-t="tSet">Setup</span></button>
+</div>
+
+<!-- COLLECT MODAL -->
+<div class="modal fade" id="payModal" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content rounded-4">
+    <div class="modal-header border-secondary border-opacity-25"><h6 class="modal-title fw-bold" data-t="payTitle">Record Payment</h6><button class="btn-close" data-bs-dismiss="modal"></button></div>
+    <form id="payForm"><div class="modal-body vstack gap-2">
+        <input type="hidden" id="pSaleId"><input type="hidden" id="pTarget"><input type="hidden" id="pMode" value="CASH">
+        <div id="pInfo" class="p-2 rounded bg-primary bg-opacity-10 small fw-semibold"></div>
+        <div class="d-flex gap-2 flex-wrap my-1">
+            <button type="button" class="chip active" onclick="setAmt(pTarget.value)">Target</button>
+            <button type="button" class="chip" onclick="setAmt(500)">₹500</button><button type="button" class="chip" onclick="setAmt(300)">₹300</button><button type="button" class="chip" onclick="setAmt(200)">₹200</button>
+            <button type="button" class="chip text-warning" onclick="setSkip()">Not Home</button>
+        </div>
+        <label class="form-label small" style="color:var(--muted)" data-t="lAmt">Amount Received (₹)</label>
+        <input id="pAmt" type="number" step="0.01" class="form-control form-control-lg fw-bold" required>
+        <div class="btn-group w-100 my-1">
+            <button type="button" id="mCash" class="btn btn-sm btn-success" onclick="pickMode('CASH')"><i class="bi bi-cash me-1"></i>CASH</button>
+            <button type="button" id="mUpi" class="btn btn-sm btn-outline-info" onclick="pickMode('UPI')"><i class="bi bi-qr-code me-1"></i>UPI / GPay</button>
+        </div>
+        <input id="pNote" class="form-control" placeholder="Note (optional)">
+    </div><div class="modal-footer border-0"><button class="btn btn-success w-100 py-2 fw-bold" data-t="btnPay">Save & Get PDF Receipt</button></div></form>
+</div></div></div>
+
+<!-- HISTORY MODAL WITH MISTAKE REVERSAL -->
+<div class="modal fade" id="histModal" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content rounded-4">
+    <div class="modal-header border-secondary border-opacity-25"><h6 class="modal-title fw-bold" id="hTitle">History</h6><button class="btn-close" data-bs-dismiss="modal"></button></div>
+    <div class="modal-body" id="hBody">Loading...</div>
+</div></div></div>
+
+<!-- PDF & WHATSAPP RECEIPT MODAL -->
+<div class="modal fade" id="receiptModal" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content rounded-4">
+    <div class="modal-body p-4 text-center">
+        <div class="bg-success bg-opacity-25 text-success rounded-circle d-inline-grid mb-2" style="width:54px;height:54px;place-items:center;font-size:28px;"><i class="bi bi-check-lg"></i></div>
+        <h5 class="fw-bold mb-1" id="rTitle">Receipt Ready</h5>
+        <p class="small mb-3" style="color:var(--muted)" id="rShopName">WeekPay Retail</p>
+        <div class="p-3 rounded-3 text-start small mb-3" style="border:1.5px dashed var(--brd);background:var(--surf2);" id="rBody"></div>
+        <div class="d-grid gap-2">
+            <button type="button" class="btn btn-success fw-bold py-2" onclick="sharePdfWhatsApp()"><i class="bi bi-whatsapp me-1"></i><span data-t="waBtn">Send PDF Receipt on WhatsApp</span></button>
+            <div class="d-flex gap-2">
+                <button type="button" class="btn btn-outline-primary flex-fill" onclick="downloadReceiptPdf()"><i class="bi bi-file-earmark-pdf me-1"></i><span data-t="dlBtn">Download PDF</span></button>
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal" data-t="closeBtn">Close</button>
+            </div>
+        </div>
+    </div>
+</div></div></div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    const T = {
+        en: { menuStore:"Storefront", menuOut:"Logout", kDue:"Pending Due", kToday:"Collected Today", kBills:"Open Bills", kCust:"Customers", kProd:"Products",
+            qCol:"Collect", qBill:"+ Bill", qCust:"+ Cust", qProd:"+ Item", tCollect:"Collections", tSale:"New Bill", tProd:"Products", tCust:"Customers", tSet:"Settings", allDays:"All Days",
+            saleHead:"Give Product on Weekly Pay", lCust:"1. Select Customer", lPick:"2. Choose Product", lItem:"Item Name",
+            lTotal:"Total (₹)", lAdv:"Advance (₹)", lWeek:"Weekly (₹)", calcBal:"Balance Remaining:", calcWks:"Estimated Weeks:",
+            lPhoto:"Photo (Optional)", btnBill:"Create Bill & Get PDF Receipt", addProd:"Add Product", btnAddP:"Save Product", shopItems:"Shop Catalog",
+            addCust:"Add Customer", btnAddC:"Save Customer", custDir:"All Customers", setShop:"Shop Profile & WhatsApp", btnSaveSet:"Save Shop Settings",
+            setPass:"Change Owner Password", btnSavePass:"Update Password", payTitle:"Record Payment", lAmt:"Amount Received (₹)",
+            btnPay:"Save & Get PDF Receipt", waBtn:"Send PDF Receipt on WhatsApp", dlBtn:"Download PDF", closeBtn:"Close", btnCollect:"Collect", btnHist:"History",
+            lblOverdue:"Overdue", lblDueToday:"Due Today", lblDueOn:"Due" },
+        ta: { menuStore:"கடை பக்கம்", menuOut:"வெளியேறு", kDue:"வரவேண்டியது", kToday:"இன்று வசூல்", kBills:"பில்கள்", kCust:"வாடிக்கையாளர்", kProd:"பொருட்கள்",
+            qCol:"வசூல்", qBill:"+ பில்", qCust:"+ நபர்", qProd:"+ பொருள்", tCollect:"வசூல்", tSale:"புதிய பில்", tProd:"பொருட்கள்", tCust:"வாடிக்கையாளர்", tSet:"அமைப்புகள்", allDays:"எல்லா நாட்களும்",
+            saleHead:"வாராந்திர தவணை விற்பனை", lCust:"1. வாடிக்கையாளர்", lPick:"2. பொருள் தேர்வு", lItem:"பொருளின் பெயர்",
+            lTotal:"மொத்தம் (₹)", lAdv:"முன்பணம் (₹)", lWeek:"வாரம் (₹)", calcBal:"மீதித் தொகை:", calcWks:"தோராய வாரம்:",
+            lPhoto:"படம் (விருப்பம்)", btnBill:"பில் சேமி & PDF ரசீது", addProd:"பொருள் சேர்க்க", btnAddP:"பொருள் சேமி", shopItems:"கடை பொருட்கள்",
+            addCust:"வாடிக்கையாளர் சேர்க்க", btnAddC:"சேமி", custDir:"வாடிக்கையாளர் பட்டியல்", setShop:"கடை விவரம் & வாட்ஸ்அப்", btnSaveSet:"அமைப்பு சேமி",
+            setPass:"கடவுச்சொல் மாற்று", btnSavePass:"கடவுச்சொல் புதுப்பி", payTitle:"வசூல் பதிவு", lAmt:"பெற்ற தொகை (₹)",
+            btnPay:"சேமி & PDF ரசீது", waBtn:"வாட்ஸ்அப்பில் PDF ரசீது அனுப்பு", dlBtn:"PDF பதிவிறக்கு", closeBtn:"மூடு", btnCollect:"வசூல்", btnHist:"வரலாறு",
+            lblOverdue:"தாமதம்", lblDueToday:"இன்று", lblDueOn:"தேதி" }
+    };
+    let lang = localStorage.getItem('weekpay_lang')||'en', theme = localStorage.getItem('weekpay_theme')||'dark';
+    let allDue = [], allProducts = [], allCusts = [], activeDay = 'ALL', currentReceipt = null, shopInfo = {shopName:'WeekPay Retail'};
+
+    function esc(s) { return String(s||'').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+    function getImg(p) {
+        if (p.imageUrl) return p.imageUrl;
+        const n = (p.name || p.itemSummary || '').toLowerCase();
+        if (n.includes('fan')) return 'https://images.unsplash.com/photo-1515555380573-b309edcfdcf5?auto=format&fit=crop&w=800&q=80';
+        if (n.includes('stove') || n.includes('flame')) return 'https://images.unsplash.com/photo-1772567732877-651f16e6e335?auto=format&fit=crop&w=800&q=80';
+        if (n.includes('mixer') || n.includes('grinder')) return 'https://images.unsplash.com/photo-1685131702426-a691d87d10cc?auto=format&fit=crop&w=800&q=80';
+        if (n.includes('kettle') || n.includes('boiler')) return 'https://images.unsplash.com/photo-1597439651585-2f5b7e314e8f?auto=format&fit=crop&w=800&q=80';
+        if (n.includes('chair')) return 'https://images.unsplash.com/photo-1775508369832-351bb74445bd?auto=format&fit=crop&w=800&q=80';
+        if (n.includes('cot') || n.includes('bed')) return 'https://images.unsplash.com/photo-1512918728675-ed5a9ecdebfd?auto=format&fit=crop&w=800&q=80';
+        if (n.includes('sofa') || n.includes('diwan')) return 'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?auto=format&fit=crop&w=800&q=80';
+        if (n.includes('saree') || n.includes('textile')) return 'https://images.unsplash.com/photo-1713952852616-1827a2f0cf51?auto=format&fit=crop&w=800&q=80';
+        if (p.category === 'UTENSILS') return 'https://images.unsplash.com/photo-1604414499020-f9ac575bc5ec?auto=format&fit=crop&w=800&q=80';
+        if (p.category === 'MATTRESS') return 'https://images.unsplash.com/photo-1759176170553-7c078c66c514?auto=format&fit=crop&w=800&q=80';
+        if (p.category === 'INNERS') return 'https://images.unsplash.com/photo-1630932245848-4850ae369ba4?auto=format&fit=crop&w=800&q=80';
+        return 'https://images.unsplash.com/photo-1527187162622-535b785f65f5?auto=format&fit=crop&w=800&q=80';
+    }
+    function applyAll() {
+        document.documentElement.setAttribute('data-theme', theme);
+        themeIcon.className = theme==='dark' ? 'bi bi-sun' : 'bi bi-moon-stars';
+        document.querySelectorAll('[data-t]').forEach(el => el.textContent = T[lang][el.dataset.t]);
+        langBtn.textContent = lang==='en' ? 'தமிழ்' : 'English';
+        renderDue();
+    }
+    function toggleLang() { lang = lang==='en'?'ta':'en'; localStorage.setItem('weekpay_lang', lang); applyAll(); }
+    function toggleTheme() { theme = theme==='dark'?'light':'dark'; localStorage.setItem('weekpay_theme', theme); applyAll(); }
+    function goTab(name) {
+        ['collect','sale','prod','cust','set'].forEach(t => {
+            document.getElementById('sec-'+t).classList.toggle('d-none', t !== name);
+            document.getElementById('s-'+t).classList.toggle('active', t === name);
+            document.getElementById('m-'+t).classList.toggle('active', t === name);
+        });
+        pageTitle.textContent = T[lang]['t' + name.charAt(0).toUpperCase() + name.slice(1)];
+    }
+    function toast(msg, type='success') {
+        const el = document.createElement('div'); el.className = `alert alert-${type} shadow py-2 px-3 mb-2`; el.innerHTML = msg;
+        toastArea.appendChild(el); setTimeout(() => el.remove(), 4000);
+    }
+    const api = async (url, opt={}) => { const r = await fetch(url, opt); const d = await r.json().catch(()=>({})); if(!r.ok) throw new Error(d.error || 'Error'); return d; };
+
+    function calcPreview() {
+        const tot = Number(saleTotal.value)||0, adv = Number(saleDown.value)||0, wk = Number(saleWeekly.value)||0;
+        const bal = Math.max(0, tot - adv); calcBalVal.textContent = '₹' + bal.toFixed(0);
+        calcWksVal.textContent = (wk > 0 ? Math.ceil(bal / wk) : 0) + (lang==='ta' ? ' வாரங்கள்' : ' weeks');
+    }
+    saleImgFile.onchange = () => { if (saleImgFile.files[0]) { imgPreview.src = URL.createObjectURL(saleImgFile.files[0]); imgPreview.classList.remove('d-none'); saleExistingImg.value = ''; } };
+
+    function buildPdfDoc(rec) {
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF({ unit:'mm', format:[105,148] });
+        doc.setFillColor(15,23,42); doc.rect(0,0,105,24,'F');
+        doc.setTextColor(255,255,255); doc.setFontSize(14); doc.text(shopInfo.shopName.toUpperCase(), 52.5, 11, {align:'center'});
+        doc.setFontSize(7.5); doc.text(shopInfo.address || 'Tamil Nadu', 52.5, 18, {align:'center'});
+        doc.setTextColor(15,23,42); doc.setFontSize(11); doc.text(rec.pdfTitle, 52.5, 33, {align:'center'});
+        doc.setDrawColor(180); doc.line(8,37,97,37);
+        let y = 45; doc.setFontSize(9.5);
+        rec.pdfLines.forEach(([k,v]) => { doc.setFont(undefined,'normal'); doc.text(k+':', 10, y); doc.setFont(undefined,'bold'); doc.text(String(v), 95, y, {align:'right'}); y += 9; });
+        doc.line(8,y+2,97,y+2); doc.setFontSize(8); doc.setFont(undefined,'italic');
+        doc.text('Generated: ' + new Date().toLocaleString(), 52.5, y+10, {align:'center'});
+        doc.text('Thank you for your business!', 52.5, y+16, {align:'center'});
+        return doc;
+    }
+    function downloadReceiptPdf() { if (currentReceipt) buildPdfDoc(currentReceipt).save(currentReceipt.fileName); }
+    async function sharePdfWhatsApp() {
+        if (!currentReceipt) return;
+        const doc = buildPdfDoc(currentReceipt), file = new File([doc.output('blob')], currentReceipt.fileName, {type:'application/pdf'});
+        if (navigator.canShare && navigator.canShare({files:[file]})) { try { await navigator.share({files:[file], title:currentReceipt.pdfTitle, text:currentReceipt.waText}); return; } catch(e){} }
+        doc.save(currentReceipt.fileName);
+        toast(lang==='ta' ? 'PDF பதிவிறக்கம் ஆனது! வாட்ஸ்அப்பில் இணைக்கவும்.' : 'PDF downloaded! Attach it in WhatsApp.', 'info');
+        window.open(`https://wa.me/91${currentReceipt.phone}?text=${encodeURIComponent(currentReceipt.waText)}`, '_blank');
+    }
+    function openReceiptModal(rec) {
+        currentReceipt = rec; rTitle.textContent = rec.title; rShopName.textContent = shopInfo.shopName;
+        rBody.innerHTML = rec.uiLines.map(([k,v]) => `<div class="d-flex justify-content-between py-1 border-bottom border-secondary border-opacity-25"><span style="color:var(--muted)">${esc(k)}</span><strong>${esc(v)}</strong></div>`).join('');
+        new bootstrap.Modal(receiptModal).show();
+    }
+
+    function downloadCsv(filename, rows) {
+        const csv = rows.map(r => r.map(v => `"${String(v||'').replace(/"/g,'""')}"`).join(',')).join('\n');
+        const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], {type:'text/csv'})); a.download = filename; a.click();
+    }
+    function exportDuesCsv() {
+        downloadCsv('WeekPay_Dues.csv', [['Bill#','Customer','Phone','Area','Day','Item','Total','Balance','WeeklyTarget','NextDue'],
+            ...allDue.map(d => [d.saleId, d.customerName, d.phone, d.areaRoute, d.collectionDay, d.itemSummary, d.totalAmount, d.balanceDue, d.weeklyTarget, d.nextDueDate])]);
+    }
+    function exportCustCsv() {
+        downloadCsv('WeekPay_Customers.csv', [['ID','Name','Phone','Area','Address','Day'],
+            ...allCusts.map(c => [c.id, c.fullName, c.phone, c.areaRoute, c.address, c.collectionDay])]);
+    }
+
+    async function loadAll() {
+        shopInfo = await api('api/public/shop');
+        sbShop.textContent = shopInfo.shopName; mobShop.textContent = shopInfo.shopName;
+        stName.value = shopInfo.shopName; stTag.value = shopInfo.tagline; stWa.value = shopInfo.whatsappPhone; stAddr.value = shopInfo.address || '';
+
+        const s = await api('api/dashboard/summary');
+        cCount.textContent = s.totalCustomers; bCount.textContent = s.activeBills; pTotal.textContent = '₹' + s.totalOutstanding; prodCount.textContent = s.totalProducts;
+        tTotal.textContent = '₹' + s.todayTotal; tCash.textContent = s.todayCash; tUpi.textContent = s.todayUpi;
+
+        allCusts = await api('api/customers');
+        saleCust.innerHTML = allCusts.map(c => `<option value="${c.id}">${esc(c.fullName)} (${esc(c.phone)})</option>`).join('');
+        custTable.innerHTML = allCusts.map(c => `<tr><td class="fw-semibold">${esc(c.fullName)}</td><td>${esc(c.phone)}</td><td>${esc(c.areaRoute)}</td><td>${esc(c.collectionDay)}</td><td><button class="btn btn-sm btn-outline-primary py-0" onclick="quickBill(${c.id})">+ Bill</button></td></tr>`).join('');
+        areaFilter.innerHTML = '<option value="">All Areas</option>' + [...new Set(allCusts.map(c => c.areaRoute))].map(a => `<option>${esc(a)}</option>`).join('');
+
+        allProducts = await api('api/products');
+        salePickProd.innerHTML = '<option value="">-- Custom Item --</option>' + allProducts.map((p,i) => `<option value="${i}">${esc(p.name)} (₹${p.sellingPrice})</option>`).join('');
+        prodList.innerHTML = allProducts.map(p => `
+    <div class="col-md-6"><div class="due-card p-3 d-flex gap-3 align-items-center">
+      <img src="${esc(getImg(p))}" class="thumb" alt="">
+      <div class="flex-grow-1"><div class="fw-bold">${esc(p.name)}</div><div class="small" style="color:var(--muted)">₹${p.sellingPrice} • Stock: ${p.stockQty}</div></div>
+      <button class="btn btn-sm btn-outline-danger" onclick="delProd(${p.id})"><i class="bi bi-trash"></i></button>
+    </div></div>`).join('');
+
+        allDue = await api('api/collections/due');
+        renderDue();
+    }
+
+    function quickBill(cid) { saleCust.value = cid; goTab('sale'); }
+    function setDay(day, btn) { activeDay = day; document.querySelectorAll('#dayChips .chip').forEach(c => c.classList.remove('active')); btn.classList.add('active'); renderDue(); }
+    function pickCatalogProduct() {
+        if (salePickProd.value === '') return;
+        const p = allProducts[Number(salePickProd.value)];
+        saleItem.value = p.name; saleTotal.value = p.sellingPrice; saleDown.value = p.downPayment; saleWeekly.value = p.weeklyEmi;
+        saleExistingImg.value = p.imageUrl || getImg(p);
+        imgPreview.src = saleExistingImg.value; imgPreview.classList.remove('d-none'); calcPreview();
+    }
+    async function delProd(id) { await fetch('api/products/' + id, {method:'DELETE'}); loadAll(); }
+
+    function renderDue() {
+        const q = nameSearch.value.trim().toLowerCase(), area = areaFilter.value;
+        const todayStr = new Date().toLocaleDateString('en-CA');
+        const list = allDue
+            .filter(d => (activeDay==='ALL' || d.collectionDay===activeDay) && (!area || d.areaRoute===area) && (!q || d.customerName.toLowerCase().includes(q) || d.itemSummary.toLowerCase().includes(q)))
+            .sort((a, b) => String(a.nextDueDate || '').localeCompare(String(b.nextDueDate || '')));
+
+        dueList.innerHTML = list.length ? list.map(d => {
+            const pct = Math.min(100, Math.round(((Number(d.totalAmount)-Number(d.balanceDue))/Number(d.totalAmount))*100));
+            let dueBadge = '';
+            if (d.nextDueDate) {
+                if (d.nextDueDate < todayStr) dueBadge = `<span class="badge bg-danger ms-1"><i class="bi bi-exclamation-circle me-1"></i>${T[lang].lblOverdue} (${d.nextDueDate})</span>`;
+                else if (d.nextDueDate === todayStr) dueBadge = `<span class="badge bg-warning text-dark ms-1">${T[lang].lblDueToday}</span>`;
+                else dueBadge = `<span class="badge bg-secondary bg-opacity-50 ms-1">${T[lang].lblDueOn}: ${d.nextDueDate}</span>`;
+            }
+            return `
+    <div class="col-md-6"><div class="due-card p-3">
+      <div class="d-flex gap-3 align-items-center">
+        <img src="${esc(getImg(d))}" class="thumb" alt="">
+        <div class="flex-grow-1">
+          <div class="fw-bold">${esc(d.customerName)} <span class="badge bg-primary bg-opacity-25 text-primary">${esc(d.areaRoute)}</span></div>
+          <div class="small" style="color:var(--muted)">${esc(d.itemSummary)} • ${esc(d.collectionDay)}</div>
+          <div class="mt-1">Due: <strong class="text-warning">₹${d.balanceDue}</strong> <small style="color:var(--muted)">(₹${d.weeklyTarget}/wk)</small>${dueBadge}</div>
+        </div>
+      </div>
+      <div class="progress my-2" style="height:5px;background:var(--surf2)"><div class="progress-bar bg-success" style="width:${pct}%"></div></div>
+      <div class="d-flex gap-2">
+        <a href="tel:${esc(d.phone)}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-telephone"></i></a>
+        <button class="btn btn-sm btn-outline-info" onclick="showHist(${d.saleId}, '${esc(d.customerName)}')"><i class="bi bi-clock-history me-1"></i>${T[lang].btnHist}</button>
+        <button class="btn btn-sm btn-success flex-fill fw-semibold" onclick="openPayById(${d.saleId})"><i class="bi bi-cash me-1"></i>${T[lang].btnCollect}</button>
+      </div>
+    </div></div>`;
+        }).join('') : '<div class="text-center py-4" style="color:var(--muted)">No collections due for this filter.</div>';
+    }
+
+    function openPayById(id) {
+        const d = allDue.find(x => x.saleId === id); if (!d) return;
+        pSaleId.value = d.saleId; pTarget.value = d.weeklyTarget;
+        pInfo.textContent = `${d.customerName} (${d.itemSummary}) — Balance Due: ₹${d.balanceDue}`;
+        setAmt(d.weeklyTarget); pNote.value = '';
+        new bootstrap.Modal(payModal).show();
+    }
+    function pickMode(m) {
+        pMode.value = m;
+        mCash.className = m==='CASH' ? 'btn btn-sm btn-success' : 'btn btn-sm btn-outline-success';
+        mUpi.className = m==='UPI' ? 'btn btn-sm btn-info' : 'btn btn-sm btn-outline-info';
+    }
+    function setAmt(val) { pAmt.value = val; pickMode('CASH'); }
+    function setSkip() { pAmt.value = 0; pMode.value = 'SKIPPED'; pNote.value = 'Customer not available'; }
+
+    let curHistSale = null, curHistName = '';
+    async function showHist(saleId, name) {
+        curHistSale = saleId; curHistName = name;
+        hTitle.textContent = `${name} — Bill #${saleId}`;
+        new bootstrap.Modal(histModal).show();
+        await refreshHistBody();
+    }
+    async function refreshHistBody() {
+        const list = await api(`api/sales/${curHistSale}/history`);
+        hBody.innerHTML = list.length ? `<table class="table table-sm small align-middle"><thead><tr><th>Date</th><th>Mode</th><th>Paid</th><th>Left</th><th></th></tr></thead><tbody>
+    ${list.map(p => `<tr class="${p.reversed?'opacity-50 text-decoration-line-through':''}">
+      <td>${p.collectedAt.replace('T',' ').slice(0,16)}</td><td>${p.paymentMode}</td><td>₹${p.amountPaid}</td><td>₹${p.balanceAfter}</td>
+      <td>${p.reversed ? '<span class="badge bg-danger">Reversed</span>' : `<button class="btn btn-sm btn-outline-warning py-0" onclick="undoPay(${p.id})">Undo</button>`}</td>
+    </tr>`).join('')}
+  </tbody></table>` : '<div class="text-center py-3" style="color:var(--muted)">No payments yet.</div>';
+    }
+    async function undoPay(pid) {
+        if (!confirm('Reverse this payment and restore customer balance?')) return;
+        try { await api(`api/collections/${pid}/reverse`, {method:'POST'}); toast('Payment reversed!'); await refreshHistBody(); loadAll(); }
+        catch (err) { toast(err.message, 'danger'); }
+    }
+
+    payForm.onsubmit = async e => {
+        e.preventDefault();
+        try {
+            const r = await api('api/collections', { method:'POST', headers:{'Content-Type':'application/json'},
+                body: JSON.stringify({ saleId: Number(pSaleId.value), amountPaid: Number(pAmt.value), paymentMode: pMode.value, note: pNote.value }) });
+            bootstrap.Modal.getInstance(payModal).hide();
+            openReceiptModal({
+                title: lang==='ta'?'வசூல் ரசீது':'Payment Receipt', pdfTitle:'WEEKLY PAYMENT RECEIPT', fileName:`WeekPay_Payment_Bill_${r.saleId}.pdf`, phone:r.phone,
+                waText: lang==='ta' ? `*${shopInfo.shopName} ரசீது*\nபில் #${r.saleId} | ${r.customerName}\nபொருள்: ${r.itemSummary}\nசெலுத்தியது: ₹${r.amountPaid} (${r.paymentMode})\nமீதி: ₹${r.balanceAfter}\nஅடுத்த தேதி: ${r.nextDueDate}`
+                    : `*${shopInfo.shopName} Payment Receipt*\nBill #${r.saleId} | ${r.customerName}\nItem: ${r.itemSummary}\nPaid: ₹${r.amountPaid} (${r.paymentMode})\nBalance Due: ₹${r.balanceAfter}\nNext Due: ${r.nextDueDate}`,
+                uiLines: [['Bill #', `#${r.saleId}`], ['Customer', r.customerName], ['Item', r.itemSummary], ['Paid', `₹${r.amountPaid} (${r.paymentMode})`], ['Balance Due', `₹${r.balanceAfter}`], ['Next Due', r.nextDueDate]],
+                pdfLines: [['Bill No', `#${r.saleId}`], ['Customer', r.customerName], ['Phone', r.phone], ['Item', r.itemSummary], ['Paid Today', `Rs. ${r.amountPaid} (${r.paymentMode})`], ['Balance Due', `Rs. ${r.balanceAfter}`], ['Next Due Date', r.nextDueDate]]
+            });
+            loadAll();
+        } catch (err) { toast(err.message, 'danger'); }
+    };
+
+    saleForm.onsubmit = async e => {
+        e.preventDefault();
+        try {
+            let imageUrl = saleExistingImg.value || null;
+            if (saleImgFile.files[0]) { const fd = new FormData(); fd.append('file', saleImgFile.files[0]); imageUrl = (await api('api/images/upload', {method:'POST', body:fd})).imageUrl; }
+            const r = await api('api/sales', { method:'POST', headers:{'Content-Type':'application/json'},
+                body: JSON.stringify({ customerId: Number(saleCust.value), itemSummary: saleItem.value, totalAmount: Number(saleTotal.value), downPayment: Number(saleDown.value), weeklyTarget: Number(saleWeekly.value), imageUrl }) });
+            e.target.reset(); imgPreview.classList.add('d-none'); saleExistingImg.value = ''; calcPreview();
+            openReceiptModal({
+                title: lang==='ta'?'புதிய பில் ரசீது':'New Bill Receipt', pdfTitle:'CREDIT SALE RECEIPT', fileName:`WeekPay_Bill_${r.saleId}.pdf`, phone:r.phone,
+                waText: lang==='ta' ? `*${shopInfo.shopName} விற்பனை ரசீது*\nபில் #${r.saleId} | ${r.customerName}\nபொருள்: ${r.itemSummary}\nமொத்தம்: ₹${r.totalAmount}\nமுன்பணம்: ₹${r.downPayment}\nமீதி: ₹${r.balanceDue}\nவாரம்: ₹${r.weeklyTarget}`
+                    : `*${shopInfo.shopName} Purchase Receipt*\nBill #${r.saleId} | ${r.customerName}\nItem: ${r.itemSummary}\nTotal: ₹${r.totalAmount}\nAdvance: ₹${r.downPayment}\nBalance: ₹${r.balanceDue}\nWeekly: ₹${r.weeklyTarget}`,
+                uiLines: [['Bill #', `#${r.saleId}`], ['Customer', r.customerName], ['Item', r.itemSummary], ['Total', `₹${r.totalAmount}`], ['Advance', `₹${r.downPayment}`], ['Balance', `₹${r.balanceDue}`]],
+                pdfLines: [['Bill No', `#${r.saleId}`], ['Customer', r.customerName], ['Phone', r.phone], ['Item', r.itemSummary], ['Total Price', `Rs. ${r.totalAmount}`], ['Advance Paid', `Rs. ${r.downPayment}`], ['Balance Due', `Rs. ${r.balanceDue}`], ['Weekly Plan', `Rs. ${r.weeklyTarget}`]]
+            });
+            loadAll();
+        } catch (err) { toast(err.message, 'danger'); }
+    };
+
+    prodForm.onsubmit = async e => {
+        e.preventDefault();
+        try {
+            let imageUrl = null;
+            if (prFile.files[0]) { const fd = new FormData(); fd.append('file', prFile.files[0]); imageUrl = (await api('api/images/upload', {method:'POST', body:fd})).imageUrl; }
+            await api('api/products', { method:'POST', headers:{'Content-Type':'application/json'},
+                body: JSON.stringify({ name: prName.value, category: prCat.value, sellingPrice: Number(prPrice.value), downPayment: Number(prDown.value), weeklyEmi: Number(prEmi.value), stockQty: Number(prStock.value), imageUrl }) });
+            e.target.reset(); toast('Product added!'); loadAll();
+        } catch (err) { toast(err.message, 'danger'); }
+    };
+
+    custForm.onsubmit = async e => {
+        e.preventDefault();
+        try {
+            await api('api/customers', { method:'POST', headers:{'Content-Type':'application/json'},
+                body: JSON.stringify({ fullName: cName.value, phone: cPhone.value, areaRoute: cArea.value, address: cAddr.value, collectionDay: cDay.value }) });
+            e.target.reset(); toast('Customer added!'); loadAll();
+        } catch (err) { toast(err.message, 'danger'); }
+    };
+
+    setForm.onsubmit = async e => {
+        e.preventDefault();
+        try {
+            await api('api/settings', { method:'PUT', headers:{'Content-Type':'application/json'},
+                body: JSON.stringify({ shopName: stName.value, tagline: stTag.value, whatsappPhone: stWa.value, address: stAddr.value }) });
+            toast('Shop settings updated!'); loadAll();
+        } catch (err) { toast(err.message, 'danger'); }
+    };
+
+    passForm.onsubmit = async e => {
+        e.preventDefault();
+        try {
+            await api('api/settings/password', { method:'POST', headers:{'Content-Type':'application/json'},
+                body: JSON.stringify({ currentPassword: curPass.value, newPassword: newPass.value }) });
+            e.target.reset(); toast('Password updated successfully!');
+        } catch (err) { toast(err.message, 'danger'); }
+    };
+
+    applyAll();
+    loadAll();
+</script>
+</body>
+</html>

@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Storefront | Catalog</title>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Tamil:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <style>
+        :root { --bg:#060913; --surf:#0f172a; --surf2:#1e293b; --text:#f8fafc; --muted:#94a3b8; --brd:rgba(148,163,184,.18); }
+        [data-theme="light"] { --bg:#f1f5f9; --surf:#ffffff; --surf2:#f8fafc; --text:#0f172a; --muted:#64748b; --brd:#e2e8f0; }
+        * { font-family:'Plus Jakarta Sans','Noto Sans Tamil',sans-serif; }
+        body { min-height:100vh; background:var(--bg); color:var(--text); transition:background .3s,color .3s; }
+        .top-bar { background:rgba(15,23,42,.88); backdrop-filter:blur(16px); border-bottom:1px solid var(--brd); position:sticky; top:0; z-index:30; }
+        [data-theme="light"] .top-bar { background:rgba(255,255,255,.92); }
+        .hero {
+            border-radius:24px; color:#fff; position:relative; overflow:hidden;
+            background:linear-gradient(130deg, rgba(15,23,42,.88) 0%, rgba(29,78,216,.65) 55%, rgba(4,120,87,.78) 100%),
+            url('https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?auto=format&fit=crop&w=1200&q=80') center/cover no-repeat;
+            box-shadow:0 20px 45px rgba(0,0,0,.35);
+        }
+        .cat-pill { border:1px solid var(--brd); background:var(--surf); border-radius:14px; padding:10px 12px; cursor:pointer; text-align:center; transition:all .22s; white-space:nowrap; }
+        .cat-pill:hover, .cat-pill.active { border-color:#3b82f6; background:rgba(59,130,246,.16); transform:translateY(-2px); }
+        .prod-card { background:var(--surf); border:1px solid var(--brd); border-radius:20px; overflow:hidden; transition:all .28s; animation:fadeUp .4s ease both; }
+        .prod-card:hover { transform:translateY(-6px); border-color:#38bdf8; box-shadow:0 18px 35px rgba(0,0,0,.28); }
+        @keyframes fadeUp { from{opacity:0;transform:translateY(16px)} to{opacity:1;transform:translateY(0)} }
+        .art-box { height:195px; position:relative; overflow:hidden; cursor:pointer; background:var(--surf2); }
+        .art-box img { width:100%; height:100%; object-fit:cover; transition:transform .45s; }
+        .prod-card:hover .art-box img { transform:scale(1.07); }
+        .stk-tag { position:absolute; top:10px; left:10px; font-size:11px; font-weight:700; padding:4px 10px; border-radius:20px; color:#fff; backdrop-filter:blur(6px); }
+        .form-control { background:var(--surf2); border:1px solid var(--brd); color:var(--text); border-radius:30px; }
+        .form-control:focus { background:var(--surf2); color:var(--text); border-color:#38bdf8; box-shadow:none; }
+        .offcanvas, .modal-content { background:var(--surf); color:var(--text); border-color:var(--brd); }
+    </style>
+</head>
+<body>
+
+<nav class="top-bar px-3 py-2 d-flex align-items-center justify-content-between gap-2">
+    <div class="fw-bolder fs-5 d-flex align-items-center gap-2">
+        <span class="bg-primary text-white rounded-3 px-2 py-1 fs-6"><i class="bi bi-shop-window"></i></span>
+        <span id="navShop">WeekPay Retail</span>
+    </div>
+    <input id="searchBox" class="form-control form-control-sm d-none d-md-block px-3" style="max-width:340px;" placeholder="Search appliances, utensils, mattress..." oninput="render()">
+    <div class="d-flex align-items-center gap-2">
+        <button class="btn btn-sm btn-outline-secondary rounded-pill" onclick="toggleTheme()"><i id="themeIcon" class="bi bi-sun"></i></button>
+        <button id="langBtn" class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-semibold" onclick="toggleLang()">தமிழ்</button>
+        <button class="btn btn-sm btn-success rounded-pill px-3 fw-semibold" data-bs-toggle="offcanvas" data-bs-target="#bagDrawer">
+            <i class="bi bi-bag-check me-1"></i><span data-t="bag">Order List</span>
+            <span id="bagBadge" class="badge bg-warning text-dark rounded-pill ms-1">0</span>
+        </button>
+        <a href="login.htm" class="btn btn-sm btn-outline-secondary rounded-pill" title="Owner Login"><i class="bi bi-person-lock"></i></a>
+    </div>
+</nav>
+
+<div class="container py-3 py-md-4" style="max-width:1160px;">
+    <input id="searchMob" class="form-control form-control-sm d-md-none px-3 mb-3" placeholder="Search / தேடு..." oninput="searchBox.value=this.value;render()">
+
+    <div class="hero p-4 p-md-5 mb-4">
+        <span class="badge bg-info bg-opacity-25 text-info mb-2 px-3 py-2 rounded-pill" id="heroAddr">Tamil Nadu Retail Showroom</span>
+        <h2 class="fw-bolder display-6 mb-2" id="heroTitle">All Available Products</h2>
+        <p class="opacity-90 mb-0" id="heroSub">Home Appliances, Utensils, Mattress, Steel & Plastic Furniture, and Inners.</p>
+    </div>
+
+    <!-- 5 EXACT BUSINESS CATEGORIES -->
+    <div class="d-flex gap-2 overflow-auto pb-2 mb-4">
+        <div class="cat-pill active" id="c-ALL" onclick="setCat('ALL')"><i class="bi bi-grid-fill text-primary"></i> <span class="small fw-bold" data-t="catAll">All</span></div>
+        <div class="cat-pill" id="c-HOME APPLIANCES" onclick="setCat('HOME APPLIANCES')"><i class="bi bi-plug-fill text-warning"></i> <span class="small fw-bold" data-t="catApp">Appliances</span></div>
+        <div class="cat-pill" id="c-UTENSILS" onclick="setCat('UTENSILS')"><i class="bi bi-cup-hot-fill text-info"></i> <span class="small fw-bold" data-t="catUte">Utensils</span></div>
+        <div class="cat-pill" id="c-MATTRESS" onclick="setCat('MATTRESS')"><i class="bi bi-layers-fill text-success"></i> <span class="small fw-bold" data-t="catMat">Mattress</span></div>
+        <div class="cat-pill" id="c-FURNITURE" onclick="setCat('FURNITURE')"><i class="bi bi-archive-fill text-danger"></i> <span class="small fw-bold" data-t="catFurn">Steel/Plastic Furniture</span></div>
+        <div class="cat-pill" id="c-INNERS" onclick="setCat('INNERS')"><i class="bi bi-bag-heart-fill text-primary"></i> <span class="small fw-bold" data-t="catInn">Inners</span></div>
+    </div>
+
+    <div id="grid" class="row g-3 g-md-4"></div>
+</div>
+
+<!-- ORDER BAG DRAWER -->
+<div class="offcanvas offcanvas-end" tabindex="-1" id="bagDrawer">
+    <div class="offcanvas-header border-bottom border-secondary border-opacity-25">
+        <h5 class="offcanvas-title fw-bold"><i class="bi bi-bag-check text-success me-2"></i><span data-t="bagTitle">Your Order List</span></h5>
+        <button type="button" class="btn-close" data-bs-dismiss="offcanvas"></button>
+    </div>
+    <div class="offcanvas-body d-flex flex-column">
+        <div id="bagItems" class="vstack gap-2 flex-grow-1 overflow-auto"></div>
+        <div class="border-top border-secondary border-opacity-25 pt-3 mt-3">
+            <div class="d-flex justify-content-between mb-2"><span style="color:var(--muted)" data-t="estTot">Estimated Total</span><strong class="fs-4 text-success" id="bagTotal">₹0</strong></div>
+            <input id="custNoteName" class="form-control form-control-sm rounded-3 mb-2" placeholder="Your Name / உங்கள் பெயர் (Optional)">
+            <button class="btn btn-success w-100 py-2 fw-bold rounded-3" onclick="sendCartWa()"><i class="bi bi-whatsapp me-1"></i><span data-t="waOrder">Send Order on WhatsApp</span></button>
+        </div>
+    </div>
+</div>
+
+<!-- PRODUCT DETAIL MODAL -->
+<div class="modal fade" id="detModal" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content rounded-4 overflow-hidden">
+    <div id="detArt" style="height:250px;background:var(--surf2);"></div>
+    <div class="modal-body p-4">
+        <div class="d-flex justify-content-between align-items-center mb-2"><span class="badge bg-primary bg-opacity-25 text-primary" id="detCat"></span><span id="detStk"></span></div>
+        <h5 class="fw-bold mb-1" id="detName"></h5>
+        <h3 class="fw-bolder text-success mb-3" id="detPrice"></h3>
+        <div class="d-flex gap-2">
+            <button id="detAddBtn" class="btn btn-primary flex-fill fw-bold"><i class="bi bi-bag-plus me-1"></i><span data-t="addBtn">Add to Order List</span></button>
+            <a id="detWa" target="_blank" class="btn btn-success fw-bold"><i class="bi bi-whatsapp"></i></a>
+            <a id="detCall" class="btn btn-outline-secondary"><i class="bi bi-telephone"></i></a>
+        </div>
+    </div>
+</div></div></div>
+
+<script>
+    let shopPhone = '9876543210';
+    const T = {
+        en: { bag:"Order List", catAll:"All", catApp:"Appliances", catUte:"Utensils", catMat:"Mattress", catFurn:"Steel/Plastic Furniture", catInn:"Inners",
+            inStk:"In Stock", onOrd:"On Order", addBtn:"Add to List", added:"Added", bagTitle:"Your Order List", estTot:"Estimated Total",
+            waOrder:"Send Order on WhatsApp", emptyBag:"Your order list is empty.",
+            cats:{ "HOME APPLIANCES":"Appliances", UTENSILS:"Utensils", MATTRESS:"Mattress", FURNITURE:"Steel/Plastic Furniture", INNERS:"Inners" }, empty:"No products found." },
+        ta: { bag:"பட்டியல்", catAll:"எல்லாம்", catApp:"மின்சாதனங்கள்", catUte:"பாத்திரங்கள்", catMat:"மெத்தைகள்", catFurn:"ஸ்டீல்/பிளாஸ்டிக் பர்னிச்சர்", catInn:"உள்ளாடைகள்",
+            inStk:"கையிருப்பில்", onOrd:"ஆர்டரில்", addBtn:"பட்டியலில் சேர்", added:"சேர்க்கப்பட்டது", bagTitle:"ஆர்டர் பட்டியல்", estTot:"மதிப்பீட்டுத் தொகை",
+            waOrder:"வாட்ஸ்அப்பில் ஆர்டர் அனுப்பு", emptyBag:"பட்டியல் காலியாக உள்ளது.",
+            cats:{ "HOME APPLIANCES":"மின்சாதனங்கள்", UTENSILS:"பாத்திரங்கள்", MATTRESS:"மெத்தைகள்", FURNITURE:"ஸ்டீல் பர்னிச்சர்", INNERS:"உள்ளாடைகள்" }, empty:"பொருட்கள் எதுவும் இல்லை." }
+    };
+    let lang = localStorage.getItem('weekpay_lang')||'en', theme = localStorage.getItem('weekpay_theme')||'dark';
+    let items = [], activeCat = 'ALL', cart = {};
+
+    function esc(s) { return String(s||'').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+    function getImg(p) {
+        if (p.imageUrl) return p.imageUrl;
+        const n = (p.name || p.itemSummary || '').toLowerCase();
+        if (n.includes('fan')) return 'https://images.unsplash.com/photo-1515555380573-b309edcfdcf5?auto=format&fit=crop&w=800&q=80';
+        if (n.includes('stove') || n.includes('flame')) return 'https://images.unsplash.com/photo-1772567732877-651f16e6e335?auto=format&fit=crop&w=800&q=80';
+        if (n.includes('mixer') || n.includes('grinder')) return 'https://images.unsplash.com/photo-1685131702426-a691d87d10cc?auto=format&fit=crop&w=800&q=80';
+        if (n.includes('kettle') || n.includes('boiler')) return 'https://images.unsplash.com/photo-1597439651585-2f5b7e314e8f?auto=format&fit=crop&w=800&q=80';
+        if (n.includes('chair')) return 'https://images.unsplash.com/photo-1775508369832-351bb74445bd?auto=format&fit=crop&w=800&q=80';
+        if (n.includes('cot') || n.includes('bed')) return 'https://images.unsplash.com/photo-1512918728675-ed5a9ecdebfd?auto=format&fit=crop&w=800&q=80';
+        if (n.includes('sofa') || n.includes('diwan')) return 'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?auto=format&fit=crop&w=800&q=80';
+        if (n.includes('saree') || n.includes('textile')) return 'https://images.unsplash.com/photo-1713952852616-1827a2f0cf51?auto=format&fit=crop&w=800&q=80';
+        if (p.category === 'UTENSILS') return 'https://images.unsplash.com/photo-1604414499020-f9ac575bc5ec?auto=format&fit=crop&w=800&q=80';
+        if (p.category === 'MATTRESS') return 'https://images.unsplash.com/photo-1759176170553-7c078c66c514?auto=format&fit=crop&w=800&q=80';
+        if (p.category === 'INNERS') return 'https://images.unsplash.com/photo-1630932245848-4850ae369ba4?auto=format&fit=crop&w=800&q=80';
+        return 'https://images.unsplash.com/photo-1527187162622-535b785f65f5?auto=format&fit=crop&w=800&q=80';
+    }
+    function applyAll() {
+        document.documentElement.setAttribute('data-theme', theme);
+        themeIcon.className = theme==='dark' ? 'bi bi-sun' : 'bi bi-moon-stars';
+        document.querySelectorAll('[data-t]').forEach(el => el.textContent = T[lang][el.dataset.t]);
+        langBtn.textContent = lang==='en' ? 'தமிழ்' : 'English';
+        render(); renderBag();
+    }
+    function toggleLang() { lang = lang==='en'?'ta':'en'; localStorage.setItem('weekpay_lang', lang); applyAll(); }
+    function toggleTheme() { theme = theme==='dark'?'light':'dark'; localStorage.setItem('weekpay_theme', theme); applyAll(); }
+    function setCat(cat) {
+        activeCat = cat;
+        ['ALL','HOME APPLIANCES','UTENSILS','MATTRESS','FURNITURE','INNERS'].forEach(c => document.getElementById('c-'+c).classList.toggle('active', c === cat));
+        render();
+    }
+    function addBag(id, delta=1) { cart[id] = (cart[id]||0)+delta; if(cart[id]<=0) delete cart[id]; renderBag(); render(); }
+    function renderBag() {
+        const entries = Object.entries(cart);
+        bagBadge.textContent = entries.reduce((a, [,q]) => a+q, 0);
+        if (!entries.length) { bagItems.innerHTML = `<div class="text-center py-5" style="color:var(--muted)">${T[lang].emptyBag}</div>`; bagTotal.textContent = '₹0'; return; }
+        let total = 0;
+        bagItems.innerHTML = entries.map(([id, qty]) => {
+            const p = items.find(x => x.id === Number(id)); if (!p) return '';
+            total += Number(p.sellingPrice) * qty;
+            return `<div class="p-2 rounded-3 d-flex justify-content-between align-items-center" style="background:var(--surf2);border:1px solid var(--brd);">
+      <div><div class="fw-bold small">${esc(p.name)}</div><div class="small text-success">₹${p.sellingPrice} × ${qty}</div></div>
+      <div class="d-flex align-items-center gap-1"><button class="btn btn-sm btn-outline-secondary py-0" onclick="addBag(${p.id},-1)">-</button><span class="px-2 fw-bold small">${qty}</span><button class="btn btn-sm btn-outline-primary py-0" onclick="addBag(${p.id},1)">+</button></div>
+    </div>`;
+        }).join('');
+        bagTotal.textContent = '₹' + total.toFixed(0);
+    }
+    function sendCartWa() {
+        const entries = Object.entries(cart); if (!entries.length) return;
+        let total = 0;
+        const lines = entries.map(([id, qty], i) => { const p = items.find(x => x.id === Number(id)); total += Number(p.sellingPrice)*qty; return `${i+1}. *${p.name}* × ${qty} = ₹${Number(p.sellingPrice)*qty}`; }).join('\n');
+        const who = custNoteName.value.trim() ? ` (${custNoteName.value.trim()})` : '';
+        const txt = (lang==='ta' ? `வணக்கம்${who}! கீழே உள்ள பொருட்கள் ஆர்டர் செய்ய விரும்புகிறேன்:\n` : `Hello${who}! I would like to order these products:\n`) + lines + `\n*Total: ₹${total}*`;
+        window.open(`https://wa.me/91${shopPhone}?text=${encodeURIComponent(txt)}`, '_blank');
+    }
+    function openDet(id) {
+        const p = items.find(x => x.id === id); if (!p) return;
+        detArt.innerHTML = `<img src="${esc(getImg(p))}" class="w-100 h-100" style="object-fit:cover;">`;
+        detCat.textContent = T[lang].cats[p.category] || p.category;
+        detStk.innerHTML = p.stockQty > 0 ? `<span class="badge bg-success">${T[lang].inStk} (${p.stockQty})</span>` : `<span class="badge bg-warning text-dark">${T[lang].onOrd}</span>`;
+        detName.textContent = p.name; detPrice.textContent = '₹' + p.sellingPrice;
+        detAddBtn.onclick = () => { addBag(p.id, 1); bootstrap.Modal.getInstance(detModal).hide(); };
+        const msg = lang==='ta' ? `வணக்கம்! *${p.name}* (₹${p.sellingPrice}) பற்றி விவரம் வேண்டும்.` : `Hello! I want details for *${p.name}* (₹${p.sellingPrice}).`;
+        detWa.href = `https://wa.me/91${shopPhone}?text=${encodeURIComponent(msg)}`;
+        detCall.href = `tel:+91${shopPhone}`;
+        new bootstrap.Modal(detModal).show();
+    }
+    function render() {
+        const q = searchBox.value.trim().toLowerCase();
+        const list = items.filter(p => (activeCat==='ALL' || p.category===activeCat) && (!q || p.name.toLowerCase().includes(q)));
+        grid.innerHTML = list.length ? list.map((p, i) => {
+            const qty = cart[p.id] || 0;
+            const badge = p.stockQty > 0 ? `<span class="stk-tag bg-success bg-opacity-75">${T[lang].inStk} (${p.stockQty})</span>` : `<span class="stk-tag bg-warning text-dark">${T[lang].onOrd}</span>`;
+            return `<div class="col-6 col-md-4 col-lg-3"><div class="prod-card h-100 d-flex flex-column" style="animation-delay:${i*0.04}s">
+      <div class="art-box" onclick="openDet(${p.id})"><img src="${esc(getImg(p))}" alt="${esc(p.name)}" loading="lazy">${badge}</div>
+      <div class="p-3 d-flex flex-column flex-grow-1">
+        <div class="small fw-semibold text-info mb-1">${T[lang].cats[p.category] || p.category}</div>
+        <div class="fw-bold small mb-2" style="cursor:pointer" onclick="openDet(${p.id})">${esc(p.name)}</div>
+        <div class="fs-5 fw-bolder text-success mt-auto mb-2">₹${p.sellingPrice}</div>
+        <button class="btn btn-sm ${qty?'btn-success':'btn-outline-primary'} w-100 fw-semibold rounded-3" onclick="addBag(${p.id},1)"><i class="bi ${qty?'bi-check2-circle':'bi-plus-lg'} me-1"></i>${qty?`${T[lang].added} (${qty})`:T[lang].addBtn}</button>
+      </div></div></div>`;
+        }).join('') : `<div class="text-center py-5" style="color:var(--muted)">${T[lang].empty}</div>`;
+    }
+    Promise.all([fetch('api/public/shop').then(r=>r.json()), fetch('api/products').then(r=>r.json())]).then(([s, prods]) => {
+        shopPhone = s.whatsappPhone || '9876543210';
+        navShop.textContent = s.shopName; heroTitle.textContent = s.shopName; heroSub.textContent = s.tagline; heroAddr.textContent = s.address || 'Tamil Nadu';
+        items = prods; applyAll();
+    });
+</script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
